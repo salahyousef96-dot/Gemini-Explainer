@@ -1,7 +1,7 @@
 import asyncio
 import os
 import random
-
+import pytest
 import pptx
 from google.genai.errors import ClientError, APIError
 from pptx import presentation
@@ -10,9 +10,10 @@ from google import genai
 import time
 import json
 
-pptx_path = r"D:\The Gemini-Explainer\power-point_files"
-save_path =  os.path.join(os.path.dirname(os.path.abspath(__file__)), "results")
-os.makedirs(save_path, exist_ok=True)
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+pptx_path = os.path.join(BASE_DIR, "power-point_files")
+save_path = os.path.join(BASE_DIR, "results")
 
 load_dotenv()
 
@@ -43,7 +44,9 @@ def save_json(save_path: str, json_data: list, file_name) -> None:
     with open(file_path, "w", encoding= "UTF-8") as file:
         json.dump(json_data, file, indent=4)
 
-async def gemini_explainer():
+async def gemini_explainer(pptx_path, save_path):
+    os.makedirs(save_path, exist_ok=True)
+
     for file in os.listdir(pptx_path):
         if file.endswith(".pptx"):
             print(f"The explanation of {file} \n\n")
@@ -111,7 +114,7 @@ async def ask_gemini(prompt_text: str) -> str:
 async def main():
     start_time = time.perf_counter()
 
-    await gemini_explainer()
+    await gemini_explainer(pptx_path, save_path)
     print(f"Finished in {time.perf_counter() - start_time:.2f} seconds!")
 
 if __name__ == "__main__":

@@ -1,13 +1,18 @@
 import asyncio
 import os
+import random
+
 import pptx
 from google.genai.errors import ClientError, APIError
 from pptx import presentation
 from dotenv import load_dotenv
 from google import genai
 import time
+import json
 
 pptx_path = r"D:\The Gemini-Explainer\power-point_files"
+save_path =  os.path.join(os.path.dirname(os.path.abspath(__file__)), "results")
+os.makedirs(save_path, exist_ok=True)
 
 load_dotenv()
 
@@ -29,9 +34,20 @@ def prompt_engine(content: str) -> str:
 
     return prompt
 
+
+def save_json(save_path: str, json_data: list, file_name) -> None:
+    new_filename = os.path.splitext(file_name)[0] + ".json"
+
+    file_path = os.path.join(save_path, new_filename)
+
+    with open(file_path, "w", encoding= "UTF-8") as file:
+        json.dump(json_data, file, indent=4)
+
 async def gemini_explainer():
     for file in os.listdir(pptx_path):
         if file.endswith(".pptx"):
+            print(f"The explanation of {file} \n\n")
+
             file_path = os.path.join(pptx_path, file)
             prs = pptx.Presentation(file_path)
             prompts = []
@@ -56,13 +72,16 @@ async def gemini_explainer():
                 await asyncio.sleep(2)
 
             try:
-                gemini_explanations = await asyncio.gather(*tasks, return_exceptions=True)
+                gemini_explanations = list(await asyncio.gather(*tasks, return_exceptions=True))
 
-                for item in gemini_explanations:
+                for i, item in enumerate(gemini_explanations):
                     if isinstance(item, Exception):
-                        continue
+                        gemini_explanations[i] = str(item)
 
-                    print(item)
+
+                save_json(save_path, gemini_explanations, file)
+                #print(json.dumps(gemini_explanations, indent=4))
+                #print("\n\n ===================================")
 
             except Exception as error:
                     print(error)
@@ -70,7 +89,7 @@ async def gemini_explainer():
 
 
 async def ask_gemini(prompt_text: str) -> str:
-    max_attempts = 3
+    max_attempts = 5
     for attempt in range(max_attempts):
         try:
             response = await client.aio.models.generate_content(model="gemini-3.5-flash-lite",
@@ -81,8 +100,8 @@ async def ask_gemini(prompt_text: str) -> str:
         except APIError as error:
             if attempt == max_attempts - 1:
                 raise
-            if error.code == 503:
-                await asyncio.sleep(3)
+            if error.code == 503 or error.code == 429:
+                await asyncio.sleep(3 * 2 ** attempt + random.random())
             else:
                 raise
 

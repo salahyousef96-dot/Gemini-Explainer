@@ -3,12 +3,33 @@ import os
 import random
 import pytest
 import pptx
-from google.genai.errors import ClientError, APIError
+from google.genai.errors import APIError
 from pptx import presentation
 from dotenv import load_dotenv
 from google import genai
 import time
 import json
+import argparse
+
+parser = argparse.ArgumentParser(
+    description="Generate slide explanations using Gemini"
+)
+
+parser.add_argument(
+    "--input",
+    type=str,
+    default="power-point_files",
+    help="Folder containing PowerPoint files"
+)
+
+parser.add_argument(
+    "--output",
+    type=str,
+    default="results",
+    help="Folder for generated JSON files"
+)
+
+
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -83,8 +104,6 @@ async def gemini_explainer(pptx_path, save_path):
 
 
                 save_json(save_path, gemini_explanations, file)
-                #print(json.dumps(gemini_explanations, indent=4))
-                #print("\n\n ===================================")
 
             except Exception as error:
                     print(error)
@@ -112,6 +131,15 @@ async def ask_gemini(prompt_text: str) -> str:
 
 
 async def main():
+    parser = argparse.ArgumentParser(
+        description="Gemini PowerPoint Explainer"
+    )
+
+    parser.add_argument("--input", default="power-point_files")
+    parser.add_argument("--output", default="results")
+
+    args = parser.parse_args()
+
     start_time = time.perf_counter()
 
     await gemini_explainer(pptx_path, save_path)
